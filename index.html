@@ -74,24 +74,24 @@
     <button class="tab" id="tabGestion" onclick="mostrarTab('gestion')">⚙️ Gestionar / Editar Cantidades</button>
   </div>
 
-  <!-- VISTA VER -->
   <div id="vistaVer">
-    <input id="buscar" placeholder="🔍 Buscar Templo, Filial, Anexo..." oninput="render()" style="width:100%;margin-bottom:14px;">
+    <input id="buscar" placeholder="🔍 Buscar Templo, Filial, Anexo, Responsable..." oninput="render()" style="width:100%;margin-bottom:14px;">
     <div id="lista"></div>
   </div>
 
-  <!-- VISTA GESTION -->
   <div id="vistaGestion" style="display:none;">
     <div class="panel-admin" style="border-color:var(--dorado);">
       <h3 style="margin-top:0;">⛪ Templo Central</h3>
       <div class="fila"><input id="c_nombre" placeholder="Nombre"><input id="c_direccion" placeholder="Dirección"></div>
-      <div class="fila"><input id="c_encargado" placeholder="Encargado"><input id="c_aniversario" placeholder="Aniversario"></div>
-      <div style="margin-top:10px;"><label><b>Cantidad de miembros del Templo Central:</b></label><br><input type="number" id="c_cantidad" value="0" min="0"></div>
+      <div class="fila"><input id="c_encargado" placeholder="Encargado / Responsable"><input id="c_aniversario" placeholder="Aniversario"></div>
+      <div class="fila"><input id="c_colaboradores" placeholder="Colaboradores Ej: Pastores: Ojeda Osvaldo..."><input type="number" id="c_cantidad" value="0" min="0" placeholder="Cantidad"></div>
       <button class="btn" style="margin-top:10px;" onclick="guardarCentral()">Guardar Templo Central</button>
       <div style="margin-top:14px;border-top:1px solid var(--borde);padding-top:10px;">
-        <b>Anexos Capital del Templo Central:</b>
+        <b>Anexos Capital del Templo Central (del Excel):</b>
         <div id="listaAnexosCentralGestion" style="margin-top:8px;"></div>
-        <div style="display:flex;gap:6px;margin-top:8px;"><input id="nuevoAnexoCentral" placeholder="Nuevo Anexo Capital Ej: Anexo Barrio..." style="flex:1;"><button class="btn btn-verde btn-chico" onclick="agregarAnexoCentral()">+ Anexo Capital</button></div>
+        <div style="margin-top:8px;"><b>Agregar Anexo Capital nuevo:</b></div>
+        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;"><input id="nuevoAnexoCentral" placeholder="Nombre Anexo" style="flex:1;"><input id="nuevoRespCentral" placeholder="Responsable"><input id="nuevoColabCentral" placeholder="Colaboradores"></div>
+        <button class="btn btn-verde btn-chico" style="margin-top:6px;" onclick="agregarAnexoCentral()">+ Agregar Anexo Capital</button>
       </div>
     </div>
 
@@ -129,12 +129,26 @@ document.getElementById('clave')?.addEventListener('keydown',e=>{ if(e.key==='En
 </script>
 
 <script>
-// --- DATOS ---
-let central = JSON.parse(localStorage.getItem('filadelfia_central_v6') || 'null') || {
-  nombre:"Templo Central", direccion:"", encargado:"", aniversario:"", cantidad:0,
+// --- DATOS OFICIALES DEL EXCEL Anexos_Filadelfia.xls ---
+const CENTRAL_INICIAL = {
+  nombre:"Templo Central", direccion:"", encargado:"Pr. Pare Antonio", aniversario:"", cantidad:0,
+  colaboradores:"Pastores: Ojeda Osvaldo, Tabarosa Alejandro, Encina Juan | Presbiteros: Zamora Ismael, Barrios Juan, Soloaga Joaquin, Lyde Sergio, Escalante Jeremias | Evangelistas: Gomez Antonio, Maciel Alejandro, Molina Cristian, Garcia Juan Carlos",
   anexos:[
-    {nombre:"Anexo Capital - Ejemplo 1", cantidad:0, subs:[]},
-    {nombre:"Anexo Capital - Ejemplo 2", cantidad:0, subs:[]}
+    {nombre:"Laguna Brava", responsable:"Pr. Vargas Miguel Angel", colaboradores:"", cantidad:0, subs:[]},
+    {nombre:"Parque Cadenas", responsable:"Pr. Barrientos Daniel", colaboradores:"Pbro. Aguirre Marcos, Ev. Cristo Leonardo", cantidad:0, subs:[]},
+    {nombre:"Lomas del Mirador", responsable:"S/funcionamiento", colaboradores:"", cantidad:0, subs:[]},
+    {nombre:"Pujol", responsable:"Pbro. Portillo Fabian", colaboradores:"", cantidad:0, subs:[]},
+    {nombre:"Tinglado", responsable:"Pr. Ortman Omar", colaboradores:"Pbros. Retamozo Daniel, Vallejos Jorge, Rodriguez Daniel, Ojeda Pablo", cantidad:0, subs:[]},
+    {nombre:"Jardin", responsable:"Pr. Ortman Omar", colaboradores:"Pbro. Nuñez Cristian", cantidad:0, subs:[]},
+    {nombre:"Docente", responsable:"Ev. Aranda Jorge", colaboradores:"No rinde diezmos", cantidad:0, subs:[]},
+    {nombre:"Complejo", responsable:"Diac. Miranda Estefania", colaboradores:"", cantidad:0, subs:[]},
+    {nombre:"Rio Paraná", responsable:"Pbro. Ruiz Diaz Daniel", colaboradores:"", cantidad:0, subs:[]},
+    {nombre:"Juan de Vera", responsable:"Pbro. Esquivel Juan", colaboradores:"Diac. Cardozo Jose", cantidad:0, subs:[]},
+    {nombre:"Montaña", responsable:"Diac. Romina de Ruiz Diaz", colaboradores:"Hijos", cantidad:0, subs:[]},
+    {nombre:"Esperanza (Hebron)", responsable:"Pr. Ortiz Pablo", colaboradores:"Pbro. Avalos Juan", cantidad:0, subs:[]},
+    {nombre:"San Marcelo", responsable:"Pr. Romero Sergio", colaboradores:"Pbro. Avalos Juan", cantidad:0, subs:[]},
+    {nombre:"Guemes (Rosa de Saron)", responsable:"Pbro. Barbiero Juan", colaboradores:"Diac. Cabañas Florentina", cantidad:0, subs:[]},
+    {nombre:"Fray de la Quintana", responsable:"Pr. Ayala Claudio", colaboradores:"", cantidad:0, subs:[]},
   ]
 };
 const FILIALES_INICIALES = [
@@ -155,7 +169,7 @@ const FILIALES_INICIALES = [
   {nombre:"Filial Itati",direccion:"SAN LUIS 220",encargado:"Gómez Secundino (Pr.)",aniversario:"",cantidad:0,anexos:[]},
   {nombre:"Filial Curuzu Cuatia",direccion:"RAFAEL PERAZO 1238",encargado:"Cavalheiro Valdir (Pr.)",aniversario:"",cantidad:0,anexos:[]},
   {nombre:"Filial Islas Canarias",direccion:"",encargado:"Guzmán Rody (Pr.)",aniversario:"Marzo 2016",cantidad:0,anexos:[]},
-  {nombre:"Filial Santa Rosa",direccion:"BENJAMIN GALLARDO S/N",encargado:"Quintana Ángel (Pbro.)",aniversario:"7 diciembre",cantidad:0,anexos:[{nombre:"Anexo Santa Rosa Centro",cantidad:0,subs:[{nombre:"Sub-Anexo Santa Rosa 1",cantidad:0},{nombre:"Sub-Anexo Santa Rosa 2",cantidad:0}]},{nombre:"Anexo Santa Rosa Norte",cantidad:0,subs:[{nombre:"Sub-Anexo Norte 1",cantidad:0}]}]},
+  {nombre:"Filial Santa Rosa",direccion:"BENJAMIN GALLARDO S/N",encargado:"Quintana Ángel (Pbro.)",aniversario:"7 diciembre",cantidad:0,anexos:[{nombre:"Anexo Santa Rosa Centro",responsable:"",colaboradores:"",cantidad:0,subs:[{nombre:"Sub-Anexo Santa Rosa 1",cantidad:0},{nombre:"Sub-Anexo Santa Rosa 2",cantidad:0}]},{nombre:"Anexo Santa Rosa Norte",responsable:"",colaboradores:"",cantidad:0,subs:[{nombre:"Sub-Anexo Norte 1",cantidad:0}]}]},
   {nombre:"Filial Mocoreta",direccion:"AV. ITALIA S/N 1050",encargado:"Fernández Ricardo (Pr.)",aniversario:"",cantidad:0,anexos:[]},
   {nombre:"Filial Paso de la Patria",direccion:"12 DE OCTUBRE 825",encargado:"Juárez Rubén Oscar (Pr.)",aniversario:"",cantidad:0,anexos:[]},
   {nombre:"Filial Santa Lucía",direccion:"COLON 750",encargado:"Díaz Alberto (Pr.)",aniversario:"18-nov",cantidad:0,anexos:[]},
@@ -174,12 +188,18 @@ const FILIALES_INICIALES = [
   {nombre:"Filial Gobernador Juan Pujol",direccion:"MARIA ROSBACCE S/N",encargado:"Ynsaurralde Carlos (Pbro.)",aniversario:"",cantidad:0,anexos:[]},
   {nombre:"Filial Laferrere (BsAs)",direccion:"SOLDADO SOSA 3068",encargado:"Cardozo Martin (Pbro.)",aniversario:"",cantidad:0,anexos:[]},
   {nombre:"Filial Riachuelo",direccion:"ARGENTINO CONTRERAS 485",encargado:"",aniversario:"",cantidad:0,anexos:[]},
-  {nombre:"Filial Mantilla",direccion:"",encargado:"",aniversario:"",cantidad:0,anexos:[{nombre:"Anexo Mantilla Centro",cantidad:0,subs:[{nombre:"Sub-Anexo Mantilla 1",cantidad:0},{nombre:"Sub-Anexo Mantilla 2",cantidad:0}]},{nombre:"Anexo Mantilla Sur",cantidad:0,subs:[{nombre:"Sub-Anexo Sur 1",cantidad:0}]}]},
-  {nombre:"Filial Colonia Pando",direccion:"",encargado:"",aniversario:"",cantidad:0,anexos:[{nombre:"Anexo Colonia Pando Centro",cantidad:0,subs:[{nombre:"Sub-Anexo Pando 1",cantidad:0}]},{nombre:"Anexo Colonia Pando Rural",cantidad:0,subs:[{nombre:"Sub-Anexo Rural 1",cantidad:0},{nombre:"Sub-Anexo Rural 2",cantidad:0}]}]},
+  {nombre:"Filial Mantilla",direccion:"",encargado:"",aniversario:"",cantidad:0,anexos:[{nombre:"Anexo Mantilla Centro",responsable:"",colaboradores:"",cantidad:0,subs:[{nombre:"Sub-Anexo Mantilla 1",cantidad:0},{nombre:"Sub-Anexo Mantilla 2",cantidad:0}]},{nombre:"Anexo Mantilla Sur",responsable:"",colaboradores:"",cantidad:0,subs:[{nombre:"Sub-Anexo Sur 1",cantidad:0}]}]},
+  {nombre:"Filial Colonia Pando",direccion:"",encargado:"",aniversario:"",cantidad:0,anexos:[{nombre:"Anexo Colonia Pando Centro",responsable:"",colaboradores:"",cantidad:0,subs:[{nombre:"Sub-Anexo Pando 1",cantidad:0}]},{nombre:"Anexo Colonia Pando Rural",responsable:"",colaboradores:"",cantidad:0,subs:[{nombre:"Sub-Anexo Rural 1",cantidad:0},{nombre:"Sub-Anexo Rural 2",cantidad:0}]}]},
 ];
-let filiales = JSON.parse(localStorage.getItem('filadelfia_filiales_v6') || 'null') || FILIALES_INICIALES;
+let central = JSON.parse(localStorage.getItem('filadelfia_central_v7') || 'null') || JSON.parse(JSON.stringify(CENTRAL_INICIAL));
+let filiales = JSON.parse(localStorage.getItem('filadelfia_filiales_v7') || 'null') || FILIALES_INICIALES;
+// Si ya tenia datos viejos sin los anexos nuevos, los mezclamos
+if(central.anexos && central.anexos.length < 10){
+  central = JSON.parse(JSON.stringify(CENTRAL_INICIAL));
+  localStorage.setItem('filadelfia_central_v7', JSON.stringify(central));
+}
 
-function guardarTodo(){ localStorage.setItem('filadelfia_central_v6', JSON.stringify(central)); localStorage.setItem('filadelfia_filiales_v6', JSON.stringify(filiales)); }
+function guardarTodo(){ localStorage.setItem('filadelfia_central_v7', JSON.stringify(central)); localStorage.setItem('filadelfia_filiales_v7', JSON.stringify(filiales)); }
 function cambiarContraste(){ document.body.classList.toggle('modo-oscuro'); let o=document.body.classList.contains('modo-oscuro'); document.getElementById('btnContraste').textContent=o?'☀️ Modo Claro':'🌙 Modo Oscuro'; localStorage.setItem('filadelfia_modo',o?'oscuro':'claro'); }
 if(localStorage.getItem('filadelfia_modo')==='oscuro'){ document.body.classList.add('modo-oscuro'); document.getElementById('btnContraste').textContent='☀️ Modo Claro'; }
 function mostrarTab(cual){
@@ -190,7 +210,6 @@ function mostrarTab(cual){
   if(cual==='gestion'){ cargarCentralForm(); renderGestion(); }
 }
 function toggle(id){ let el=document.getElementById(id); el.style.display=el.style.display==='block'?'none':'block'; }
-function limpiarId(t){ return t.replace(/[^a-zA-Z0-9]/g,''); }
 function totalGeneral(){
   let t = central.cantidad||0;
   (central.anexos||[]).forEach(a=>{ t += a.cantidad||0; (a.subs||[]).forEach(s=> t += s.cantidad||0); });
@@ -199,41 +218,33 @@ function totalGeneral(){
 }
 function totalAnexosCentral(){ let t=0; (central.anexos||[]).forEach(a=>{ t+=a.cantidad||0; (a.subs||[]).forEach(s=> t+=s.cantidad||0); }); return t; }
 
-// --- VISTA VER ---
 function render(){
   let bus=(document.getElementById('buscar')?.value||'').toLowerCase();
-  let totalFiliales = filiales.reduce((acc,f)=> acc + (f.cantidad||0) + (f.anexos||[]).reduce((a2,a)=> a2 + (a.cantidad||0) + (a.subs||[]).reduce((a3,s)=> a3+(s.cantidad||0),0),0),0);
   document.getElementById('stats').innerHTML=`<div class="stat"><b>${totalGeneral()}</b><span>TOTAL MIEMBROS ASOCIACIÓN</span></div><div class="stat"><b>${central.cantidad||0}</b><span>TEMPLO CENTRAL</span></div><div class="stat"><b>${(central.anexos||[]).length}</b><span>ANEXOS CAPITAL</span></div><div class="stat"><b>${filiales.length}</b><span>FILIALES INTERIOR</span></div>`;
-
-  // CENTRAL
   let anexosCentralHtml = (central.anexos||[]).map((a,ai)=>{
     let subsHtml = (a.subs||[]).map(s=>`<div style="display:flex;justify-content:space-between;padding:6px 0 6px 20px;font-size:14px;"><span>🔹 ${s.nombre}</span><b>${s.cantidad||0} miembros</b></div>`).join('');
-    return `<div class="anexo"><button class="titulo" onclick="toggle('ac-${ai}')"><span><b>📍 ${a.nombre}</b></span><span><b>${a.cantidad||0} miembros</b> ▼</span></button><div class="contenido" id="ac-${ai}">${subsHtml || '<p style="color:var(--suave);font-size:13px;">Sin sub-anexos</p>'}</div></div>`;
+    return `<div class="anexo"><button class="titulo" onclick="toggle('ac-${ai}')"><span><b>📍 ${a.nombre}</b><br><span style="font-size:12px;color:var(--suave)">Resp: ${a.responsable||'-'} ${a.colaboradores?'• Colab: '+a.colaboradores:''}</span></span><span><b>${a.cantidad||0} miembros</b> ▼</span></button><div class="contenido" id="ac-${ai}">${subsHtml || '<p style="color:var(--suave);font-size:13px;">Sin sub-anexos</p>'}</div></div>`;
   }).join('');
-
-  let centralHtml = `<div class="caja caja-central"><button class="titulo" onclick="toggle('central-box')"><span><b>⛪ ${central.nombre.toUpperCase()}</b><br><span style="font-size:12px;color:var(--suave)">${central.direccion||''} ${central.encargado?'• '+central.encargado:''} ${central.aniversario?'• Aniv: '+central.aniversario:''}</span></span><span>▼ Ver Anexos Capital</span></button><div class="contenido" id="central-box"><div class="cant-box"><span>👥 Templo Central:</span><span class="cant-num">${central.cantidad||0} miembros</span></div><div class="cant-box" style="margin-top:8px;"><span>📍 Anexos Capital en total:</span><span class="cant-num">${totalAnexosCentral()} miembros</span></div>${anexosCentralHtml}</div></div>`;
-
-  // FILIALES
+  let centralHtml = `<div class="caja caja-central"><button class="titulo" onclick="toggle('central-box')"><span><b>⛪ ${central.nombre.toUpperCase()}</b><br><span style="font-size:12px;color:var(--suave)">Resp: ${central.encargado||''} ${central.colaboradores?'• '+central.colaboradores:''}</span></span><span>▼ Ver Anexos Capital</span></button><div class="contenido" id="central-box"><div class="cant-box"><span>👥 Templo Central:</span><span class="cant-num">${central.cantidad||0} miembros</span></div><div class="cant-box" style="margin-top:8px;"><span>📍 Anexos Capital en total:</span><span class="cant-num">${totalAnexosCentral()} miembros</span></div>${anexosCentralHtml}</div></div>`;
   let htmlFil='';
   filiales.forEach((fil,fi)=>{
     if(bus && !(fil.nombre+' '+(fil.anexos||[]).map(a=>a.nombre).join(' ')).toLowerCase().includes(bus) && !central.nombre.toLowerCase().includes(bus)) return;
     let totalFil = (fil.cantidad||0) + (fil.anexos||[]).reduce((acc,a)=> acc+(a.cantidad||0)+(a.subs||[]).reduce((a2,s)=>a2+(s.cantidad||0),0),0);
     let anexosHtml = (fil.anexos||[]).map((an,ai)=>{
       let subsHtml = (an.subs||[]).map(s=>`<div style="display:flex;justify-content:space-between;padding:6px 0 6px 20px;font-size:14px;"><span>🔹 ${s.nombre}</span><b>${s.cantidad||0} miembros</b></div>`).join('');
-      return `<div class="anexo"><button class="titulo" onclick="toggle('an-${fi}-${ai}')"><span><b>📍 ${an.nombre}</b></span><span><b>${an.cantidad||0} miembros</b> ▼</span></button><div class="contenido" id="an-${fi}-${ai}">${subsHtml || '<p style="color:var(--suave);font-size:13px;">Sin sub-anexos</p>'}</div></div>`;
+      return `<div class="anexo"><button class="titulo" onclick="toggle('an-${fi}-${ai}')"><span><b>📍 ${an.nombre}</b><br><span style="font-size:12px;color:var(--suave)">${an.responsable||''} ${an.colaboradores?'• '+an.colaboradores:''}</span></span><span><b>${an.cantidad||0} miembros</b> ▼</span></button><div class="contenido" id="an-${fi}-${ai}">${subsHtml || '<p style="color:var(--suave);font-size:13px;">Sin sub-anexos</p>'}</div></div>`;
     }).join('');
     htmlFil+=`<div class="caja"><button class="titulo" onclick="toggle('fil-${fi}')"><span><b>⛪ ${fil.nombre}</b><br><span style="font-size:12px;color:var(--suave)">${fil.direccion||''} ${fil.encargado?'• '+fil.encargado:''} ${fil.aniversario?'• Aniv: '+fil.aniversario:''}</span></span><span>▼ Ver Anexos</span></button><div class="contenido" id="fil-${fi}"><div class="cant-box"><span>👥 Filial ${fil.nombre}:</span><span class="cant-num">${fil.cantidad||0} miembros</span></div><div class="cant-box" style="margin-top:8px;"><span>📊 Total con anexos y sub-anexos:</span><span class="cant-num">${totalFil} miembros</span></div>${anexosHtml || '<p style="color:var(--suave);font-size:13px;margin-top:10px;">Sin anexos todavía. Agregalos en ⚙️ Gestionar.</p>'}</div></div>`;
   });
-
   document.getElementById('lista').innerHTML = centralHtml + `<h3 style="margin:20px 0 10px;">Filiales del Interior</h3>` + (htmlFil || '<p>No hay filiales</p>');
 }
 
-// --- GESTION ---
 function cargarCentralForm(){
   document.getElementById('c_nombre').value=central.nombre||'';
   document.getElementById('c_direccion').value=central.direccion||'';
   document.getElementById('c_encargado').value=central.encargado||'';
   document.getElementById('c_aniversario').value=central.aniversario||'';
+  document.getElementById('c_colaboradores').value=central.colaboradores||'';
   document.getElementById('c_cantidad').value=central.cantidad||0;
   renderAnexosCentralGestion();
 }
@@ -242,18 +253,21 @@ function guardarCentral(){
   central.direccion=document.getElementById('c_direccion').value;
   central.encargado=document.getElementById('c_encargado').value;
   central.aniversario=document.getElementById('c_aniversario').value;
+  central.colaboradores=document.getElementById('c_colaboradores').value;
   central.cantidad=parseInt(document.getElementById('c_cantidad').value)||0;
   guardarTodo(); render(); alert('Templo Central guardado ✅');
 }
 function renderAnexosCentralGestion(){
   document.getElementById('listaAnexosCentralGestion').innerHTML = (central.anexos||[]).map((a,ai)=>{
     let subsHtml = (a.subs||[]).map((s,si)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0 4px 16px;font-size:13px;"><span>🔹 ${s.nombre}</span><span style="display:flex;gap:6px;align-items:center;">Miembros: <input type="number" style="width:70px;padding:6px;" value="${s.cantidad||0}" onchange="cambiarCantSubCentral(${ai},${si},this.value)"> <button class="btn btn-rojo btn-chico" onclick="eliminarSubCentral(${ai},${si})">Quitar</button></span></div>`).join('');
-    return `<div style="border:1px solid var(--borde);border-radius:10px;padding:10px;margin:8px 0;background:var(--fondo);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><b>📍 ${a.nombre}</b><span style="display:flex;gap:6px;align-items:center;">Miembros: <input type="number" style="width:70px;padding:6px;" value="${a.cantidad||0}" onchange="cambiarCantAnexoCentral(${ai},this.value)"> <button class="btn btn-rojo btn-chico" onclick="eliminarAnexoCentral(${ai})">Eliminar</button></span></div>${subsHtml}<div style="display:flex;gap:6px;margin-top:6px;"><input id="nuevoSubCentral-${ai}" placeholder="Nuevo Sub-Anexo" style="flex:1;padding:8px;"><button class="btn btn-verde btn-chico" onclick="agregarSubCentral(${ai})">+ Sub</button></div></div>`;
+    return `<div style="border:1px solid var(--borde);border-radius:10px;padding:10px;margin:8px 0;background:var(--fondo);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><b>📍 ${a.nombre}</b><span style="display:flex;gap:6px;align-items:center;">Miembros: <input type="number" style="width:70px;padding:6px;" value="${a.cantidad||0}" onchange="cambiarCantAnexoCentral(${ai},this.value)"> <button class="btn btn-rojo btn-chico" onclick="eliminarAnexoCentral(${ai})">Eliminar</button></span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;"><input value="${a.responsable||''}" onchange="cambiarRespCentral(${ai},this.value)" placeholder="Responsable" style="flex:1;padding:8px;"><input value="${a.colaboradores||''}" onchange="cambiarColabCentral(${ai},this.value)" placeholder="Colaboradores" style="flex:1;padding:8px;"></div>${subsHtml}<div style="display:flex;gap:6px;margin-top:6px;"><input id="nuevoSubCentral-${ai}" placeholder="Nuevo Sub-Anexo" style="flex:1;padding:8px;"><button class="btn btn-verde btn-chico" onclick="agregarSubCentral(${ai})">+ Sub</button></div></div>`;
   }).join('') || '<p style="color:var(--suave);font-size:13px;">Sin anexos capital todavía</p>';
 }
 function cambiarCantAnexoCentral(ai,v){ central.anexos[ai].cantidad=parseInt(v)||0; guardarTodo(); render(); }
+function cambiarRespCentral(ai,v){ central.anexos[ai].responsable=v; guardarTodo(); render(); }
+function cambiarColabCentral(ai,v){ central.anexos[ai].colaboradores=v; guardarTodo(); render(); }
 function cambiarCantSubCentral(ai,si,v){ central.anexos[ai].subs[si].cantidad=parseInt(v)||0; guardarTodo(); render(); }
-function agregarAnexoCentral(){ let v=document.getElementById('nuevoAnexoCentral').value.trim(); if(!v) return; central.anexos.push({nombre:v,cantidad:0,subs:[]}); document.getElementById('nuevoAnexoCentral').value=''; guardarTodo(); renderAnexosCentralGestion(); render(); }
+function agregarAnexoCentral(){ let v=document.getElementById('nuevoAnexoCentral').value.trim(); if(!v) return; let r=document.getElementById('nuevoRespCentral').value; let c=document.getElementById('nuevoColabCentral').value; central.anexos.push({nombre:v,responsable:r,colaboradores:c,cantidad:0,subs:[]}); document.getElementById('nuevoAnexoCentral').value=''; document.getElementById('nuevoRespCentral').value=''; document.getElementById('nuevoColabCentral').value=''; guardarTodo(); renderAnexosCentralGestion(); render(); }
 function eliminarAnexoCentral(ai){ if(confirm('¿Eliminar este Anexo Capital?')){ central.anexos.splice(ai,1); guardarTodo(); renderAnexosCentralGestion(); render(); } }
 function agregarSubCentral(ai){ let v=document.getElementById('nuevoSubCentral-'+ai).value.trim(); if(!v) return; if(!central.anexos[ai].subs) central.anexos[ai].subs=[]; central.anexos[ai].subs.push({nombre:v,cantidad:0}); guardarTodo(); renderAnexosCentralGestion(); render(); }
 function eliminarSubCentral(ai,si){ if(confirm('¿Eliminar este sub-anexo?')){ central.anexos[ai].subs.splice(si,1); guardarTodo(); renderAnexosCentralGestion(); render(); } }
@@ -265,7 +279,7 @@ function renderGestion(){
     if(bus && !(f.nombre+' '+f.encargado).toLowerCase().includes(bus)) return;
     let anexosHtml = (f.anexos||[]).map((a,ai)=>{
       let subsHtml = (a.subs||[]).map((s,si)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0 4px 16px;font-size:13px;"><span>🔹 ${s.nombre}</span><span style="display:flex;gap:6px;align-items:center;">Miembros: <input type="number" style="width:70px;padding:6px;" value="${s.cantidad||0}" onchange="cambiarCantSub(${fi},${ai},${si},this.value)"> <button class="btn btn-rojo btn-chico" onclick="eliminarSub(${fi},${ai},${si})">Quitar</button></span></div>`).join('');
-      return `<div style="border:1px solid var(--borde);border-radius:10px;padding:10px;margin:8px 0;background:var(--fondo);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><b>📍 ${a.nombre}</b><span style="display:flex;gap:6px;align-items:center;">Miembros: <input type="number" style="width:70px;padding:6px;" value="${a.cantidad||0}" onchange="cambiarCantAnexo(${fi},${ai},this.value)"> <button class="btn btn-rojo btn-chico" onclick="eliminarAnexo(${fi},${ai})">Eliminar Anexo</button></span></div>${subsHtml}<div style="display:flex;gap:6px;margin-top:6px;"><input id="nuevoSub-${fi}-${ai}" placeholder="Nuevo Sub-Anexo" style="flex:1;padding:8px;"><button class="btn btn-verde btn-chico" onclick="agregarSub(${fi},${ai})">+ Sub-Anexo</button></div></div>`;
+      return `<div style="border:1px solid var(--borde);border-radius:10px;padding:10px;margin:8px 0;background:var(--fondo);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><b>📍 ${a.nombre}</b><span style="display:flex;gap:6px;align-items:center;">Miembros: <input type="number" style="width:70px;padding:6px;" value="${a.cantidad||0}" onchange="cambiarCantAnexo(${fi},${ai},this.value)"> <button class="btn btn-rojo btn-chico" onclick="eliminarAnexo(${fi},${ai})">Eliminar Anexo</button></span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;"><input value="${a.responsable||''}" onchange="cambiarRespFilial(${fi},${ai},this.value)" placeholder="Responsable" style="flex:1;padding:8px;"><input value="${a.colaboradores||''}" onchange="cambiarColabFilial(${fi},${ai},this.value)" placeholder="Colaboradores" style="flex:1;padding:8px;"></div>${subsHtml}<div style="display:flex;gap:6px;margin-top:6px;"><input id="nuevoSub-${fi}-${ai}" placeholder="Nuevo Sub-Anexo" style="flex:1;padding:8px;"><button class="btn btn-verde btn-chico" onclick="agregarSub(${fi},${ai})">+ Sub-Anexo</button></div></div>`;
     }).join('');
     html+=`<div style="border-bottom:1px solid var(--borde);padding:12px 0;"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><b>⛪ ${f.nombre}</b><br><span style="font-size:13px;color:var(--suave)">${f.direccion||''} • ${f.encargado||''} • Aniv: ${f.aniversario||'-'}</span><br><span style="display:flex;gap:6px;align-items:center;margin-top:6px;">👥 Miembros filial: <input type="number" style="width:80px;padding:6px;" value="${f.cantidad||0}" onchange="cambiarCantFilial(${fi},this.value)"></span></div><div style="display:flex;gap:6px;"><button class="btn btn-chico" onclick="editarFilial(${fi})">Editar datos</button><button class="btn btn-rojo btn-chico" onclick="eliminarFilial(${fi})">Eliminar</button></div></div>${anexosHtml}<div style="display:flex;gap:6px;margin-top:8px;"><input id="nuevoAnexo-${fi}" placeholder="Nuevo Anexo" style="flex:1;padding:8px;"><button class="btn btn-dorado btn-chico" onclick="agregarAnexo(${fi})">+ Anexo</button></div></div>`;
   });
@@ -273,6 +287,8 @@ function renderGestion(){
 }
 function cambiarCantFilial(fi,v){ filiales[fi].cantidad=parseInt(v)||0; guardarTodo(); render(); }
 function cambiarCantAnexo(fi,ai,v){ filiales[fi].anexos[ai].cantidad=parseInt(v)||0; guardarTodo(); render(); }
+function cambiarRespFilial(fi,ai,v){ filiales[fi].anexos[ai].responsable=v; guardarTodo(); render(); }
+function cambiarColabFilial(fi,ai,v){ filiales[fi].anexos[ai].colaboradores=v; guardarTodo(); render(); }
 function cambiarCantSub(fi,ai,si,v){ filiales[fi].anexos[ai].subs[si].cantidad=parseInt(v)||0; guardarTodo(); render(); }
 function guardarFilial(){
   let nombre=document.getElementById('g_filial').value.trim(); if(!nombre){ alert('Poné el nombre'); return; }
@@ -285,7 +301,7 @@ function guardarFilial(){
 function editarFilial(i){ let f=filiales[i]; document.getElementById('editFilialIndex').value=i; document.getElementById('g_filial').value=f.nombre; document.getElementById('g_direccion').value=f.direccion||''; document.getElementById('g_encargado').value=f.encargado||''; document.getElementById('g_aniversario').value=f.aniversario||''; document.getElementById('g_cantidad').value=f.cantidad||0; window.scrollTo({top:0,behavior:'smooth'}); }
 function cancelarFilial(){ document.getElementById('editFilialIndex').value=-1; ['g_filial','g_direccion','g_encargado','g_aniversario'].forEach(id=>document.getElementById(id).value=''); document.getElementById('g_cantidad').value=0; }
 function eliminarFilial(i){ if(confirm('¿Eliminar '+filiales[i].nombre+'?')){ filiales.splice(i,1); guardarTodo(); renderGestion(); render(); } }
-function agregarAnexo(fi){ let v=document.getElementById('nuevoAnexo-'+fi).value.trim(); if(!v) return; if(!filiales[fi].anexos) filiales[fi].anexos=[]; filiales[fi].anexos.push({nombre:v,cantidad:0,subs:[]}); guardarTodo(); renderGestion(); render(); }
+function agregarAnexo(fi){ let v=document.getElementById('nuevoAnexo-'+fi).value.trim(); if(!v) return; if(!filiales[fi].anexos) filiales[fi].anexos=[]; filiales[fi].anexos.push({nombre:v,responsable:'',colaboradores:'',cantidad:0,subs:[]}); guardarTodo(); renderGestion(); render(); }
 function eliminarAnexo(fi,ai){ if(confirm('¿Eliminar este anexo?')){ filiales[fi].anexos.splice(ai,1); guardarTodo(); renderGestion(); render(); } }
 function agregarSub(fi,ai){ let v=document.getElementById('nuevoSub-'+fi+'-'+ai).value.trim(); if(!v) return; if(!filiales[fi].anexos[ai].subs) filiales[fi].anexos[ai].subs=[]; filiales[fi].anexos[ai].subs.push({nombre:v,cantidad:0}); guardarTodo(); renderGestion(); render(); }
 function eliminarSub(fi,ai,si){ if(confirm('¿Eliminar este sub-anexo?')){ filiales[fi].anexos[ai].subs.splice(si,1); guardarTodo(); renderGestion(); render(); } }
