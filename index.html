@@ -61,6 +61,23 @@
   .modo-btn{padding:10px 14px;border-radius:20px;border:2px solid var(--azul);background:var(--card);color:var(--texto);cursor:pointer;font-weight:bold;flex:1}
   .modo-btn.activo{background:var(--azul);color:#fff}
   .chip{padding:7px 12px;border-radius:20px;border:1px solid var(--azul);background:#eaf0ff;cursor:pointer;font-weight:bold;font-size:12px}
+/* FONDO CON IMAGEN */
+body{
+  background-image: url('fondo.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+.container{
+  background: rgba(255,255,255,0.88);
+  border-radius: 20px;
+  padding: 15px;
+  margin-top: 16px;
+}
+body.modo-oscuro .container{
+  background: rgba(18,21,28,0.90);
+} 
   @media print{header,.tabs,.panel-admin,.btn,.btn-foto,.btn-contraste,#buscar,#buscarFilial,.no-print{display:none!important} .contenido{display:block!important} .caja{box-shadow:none;border:1px solid #000;break-inside:avoid} body{background:#fff}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
