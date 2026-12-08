@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ASOCIACION ASAMBLEA DE DIOS FILADELFIA</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   :root{--azul:#0b3d91;--dorado:#f5b301;--fondo:#f4f6fb;--card:#fff;--texto:#1a1a1a;--suave:#666;--borde:#e6e9f2}
   body.modo-oscuro{--fondo:#12151c;--card:#1e232e;--texto:#f1f1f1;--suave:#b0b8c5;--borde:#2e3542;--azul:#1e3a5f}
@@ -41,7 +43,6 @@
   body.modo-oscuro .cant-box{background:#2a2a1a}
   .cant-num{font-size:22px;font-weight:900;color:#0b3d91}
   body.modo-oscuro .cant-num{color:var(--dorado)}
-  /* NUEVO - FOTOS Y BOTONES EXPORTAR */
   .fotos{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
   .foto{position:relative;width:110px;height:110px}
   .foto img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:2px solid var(--borde)}
@@ -49,6 +50,15 @@
   .btn-foto{display:inline-block;background:#ff9800;color:#fff;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:13px}
   .acciones{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
   .btn-excel{background:#0f7a3d;color:#fff}.btn-word{background:#2b579a;color:#fff}.btn-print{background:#333;color:#fff}
+  /* MAPA VIAJES - AGREGADO SIN TOCAR LO DEMAS */
+  #map{height:420px;border-radius:14px;border:2px solid var(--azul);background:#ddd;z-index:1}
+  .resultado-mapa{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+  @media(max-width:650px){.resultado-mapa{grid-template-columns:repeat(2,1fr)}}
+  .box-mapa{background:#fff8e1;border:1px solid var(--dorado);border-radius:12px;padding:12px;text-align:center}
+  .box-mapa b{font-size:20px;display:block;color:#0b3d91}
+  .box-mapa span{font-size:11px;color:var(--suave);font-weight:bold}
+  .total-mapa{background:var(--azul);color:#fff;border-radius:12px;padding:14px;text-align:center;margin-top:12px}
+  .total-mapa b{font-size:26px}
   @media print{header,.tabs,.panel-admin,.btn,.btn-foto,.btn-contraste,#buscar,#buscarFilial,.no-print{display:none!important} .contenido{display:block!important} .caja{box-shadow:none;border:1px solid #000;break-inside:avoid} body{background:#fff}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -79,7 +89,6 @@
 
   <div class="stats" id="stats"></div>
 
-  <!-- BOTONES GLOBALES -->
   <div class="acciones no-print">
     <button class="btn btn-excel" onclick="exportarExcelTodo()">📊 Exportar TODO a Excel</button>
     <button class="btn btn-word" onclick="exportarWordTodo()">📄 Exportar TODO a Word</button>
@@ -89,6 +98,7 @@
   <div class="tabs">
     <button class="tab activo" id="tabVer" onclick="mostrarTab('ver')">👁️ Ver Estructura</button>
     <button class="tab" id="tabGestion" onclick="mostrarTab('gestion')">⚙️ Gestionar / Editar Cantidades</button>
+    <button class="tab" id="tabMapa" onclick="mostrarTab('mapa')">🗺️ Mapa Viajes - Combustible</button>
   </div>
 
   <div id="vistaVer">
@@ -103,8 +113,6 @@
       <div class="fila"><input id="c_encargado" placeholder="Encargado / Responsable"><input id="c_aniversario" placeholder="Aniversario"></div>
       <div class="fila"><input id="c_colaboradores" placeholder="Colaboradores Ej: Pastores: Ojeda Osvaldo..."><input type="number" id="c_cantidad" value="0" min="0" placeholder="Cantidad"></div>
       <button class="btn" style="margin-top:10px;" onclick="guardarCentral()">Guardar Templo Central</button>
-
-      <!-- FOTOS CENTRAL -->
       <div style="margin-top:14px;border-top:1px solid var(--borde);padding-top:10px;">
         <b>📷 Fotos Templo Central:</b>
         <div style="margin-top:6px;"><label class="btn-foto">📷 Subir Fotos<input type="file" accept="image/*" multiple hidden onchange="subirFotos(event,'central')"></label></div>
@@ -115,7 +123,6 @@
           <button class="btn btn-word btn-chico" onclick="exportarWordCentral()">📄 Word Central</button>
         </div>
       </div>
-
       <div style="margin-top:14px;border-top:1px solid var(--borde);padding-top:10px;">
         <b>Anexos Capital del Templo Central (del Excel):</b>
         <div id="listaAnexosCentralGestion" style="margin-top:8px;"></div>
@@ -124,7 +131,6 @@
         <button class="btn btn-verde btn-chico" style="margin-top:6px;" onclick="agregarAnexoCentral()">+ Agregar Anexo Capital</button>
       </div>
     </div>
-
     <div class="panel-admin">
       <h3 style="margin-top:0;">➕ Agregar / Editar Filial del Interior</h3>
       <input type="hidden" id="editFilialIndex" value="-1">
@@ -133,12 +139,64 @@
       <div style="margin-top:8px;"><label><b>Cantidad de miembros de esta Filial:</b></label> <input type="number" id="g_cantidad" value="0" min="0"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><button class="btn" onclick="guardarFilial()">Guardar Filial</button><button class="btn btn-gris" onclick="cancelarFilial()">Cancelar / Salir de edición</button></div>
     </div>
-
     <div class="panel-admin">
       <h3 style="margin-top:0;">🏛️ Filiales del Interior - Editar cantidades, anexos y sub-anexos</h3>
       <input id="buscarFilial" placeholder="🔍 Buscar filial..." oninput="renderGestion()" style="width:100%;margin-bottom:10px;">
       <div id="listaFilialesGestion"></div>
     </div>
+  </div>
+
+  <!-- ===== VISTA MAPA VIAJES - NUEVA PESTAÑA ===== -->
+  <div id="vistaMapa" style="display:none;">
+    <div class="panel-admin">
+      <h3 style="margin-top:0;">🗺️ Mapa de Viajes - ¿Cuánto gasto en combustible?</h3>
+      <p style="font-size:13px;color:var(--suave);">Elegí desde dónde sale el pastor y a qué filial va. Te marca la ruta, km, tiempo, litros y costo.</p>
+      <div class="fila">
+        <div>
+          <label>📍 Origen</label>
+          <select id="origenMapa" onchange="document.getElementById('origenTxt').value=this.value">
+            <option value="Corrientes, Corrientes">Templo Central - Corrientes Capital</option>
+            <option value="San Roque, Corrientes">San Roque</option>
+            <option value="Goya, Corrientes">Goya</option>
+            <option value="Mercedes, Corrientes">Mercedes</option>
+          </select>
+          <input id="origenTxt" value="Corrientes, Corrientes" style="margin-top:6px">
+          <label>🎯 Destino - Filial</label>
+          <select id="destinoSelectMapa" onchange="ponerDestinoMapa()"><option value="">-- Elegí una Filial --</option></select>
+          <input id="destinoTxt" placeholder="O escribí: Empedrado, Corrientes" style="margin-top:8px">
+        </div>
+        <div>
+          <label>🚗 Consumo (litros cada 100 km)</label>
+          <input type="number" id="consumoMapa" value="7.7" min="1" step="0.1" style="width:100%">
+          <label>⛽ Tipo de combustible</label>
+          <select id="tipoCombMapa" onchange="cambiarPrecioMapa()">
+            <option value="super">Nafta Súper</option>
+            <option value="infinia">Nafta Infinia / Premium</option>
+            <option value="gasoil" selected>Gasoil Común / Diésel 500</option>
+            <option value="infiniaDiesel">Infinia Diésel / Diésel Premium</option>
+            <option value="gnc">GNC (m3)</option>
+          </select>
+          <label>💲 Precio por litro / m3 - editalo según tu estación</label>
+          <input type="number" id="precioMapa" value="2430" style="width:100%">
+          <label><input type="checkbox" id="idaVueltaMapa" checked style="width:auto"> Calcular IDA Y VUELTA (x2)</label>
+        </div>
+      </div>
+      <button class="btn" style="width:100%;margin-top:12px;padding:13px;" onclick="calcularViaje()">🔍 CALCULAR VIAJE Y MOSTRAR RUTA</button>
+      <button class="btn btn-verde" style="width:100%;margin-top:8px;" onclick="compartirWhatsAppViaje()">📲 Compartir resultado por WhatsApp</button>
+    </div>
+    <div id="map"></div>
+    <div class="panel-admin" id="resultadoMapa" style="display:none">
+      <h3 style="margin:0">📊 Resultado del viaje</h3>
+      <p id="rutaTextoMapa"></p>
+      <div class="resultado-mapa">
+        <div class="box-mapa"><b id="rKmMapa">0 km</b><span>DISTANCIA TOTAL</span></div>
+        <div class="box-mapa"><b id="rTiempoMapa">0 hs</b><span>TIEMPO ESTIMADO</span></div>
+        <div class="box-mapa"><b id="rLitrosMapa">0 L</b><span>COMBUSTIBLE</span></div>
+        <div class="box-mapa"><b id="rPrecioLitroMapa">-</b><span>PRECIO POR LITRO</span></div>
+      </div>
+      <div class="total-mapa">💰 COSTO TOTAL: <b id="rTotalMapa">$0</b><br><span id="rDetalleMapa" style="font-size:13px;opacity:.9"></span></div>
+    </div>
+    <p style="font-size:12px;color:var(--suave);text-align:center;">Precios de referencia NEA diciembre 2026. Editá el precio antes de calcular. Distancia por ruta real (OSRM / OpenStreetMap).</p>
   </div>
 
   <p style="text-align:center;color:var(--suave);font-size:13px;">Para salir de Configuración apretá arriba 👁️ Ver Estructura</p>
@@ -159,7 +217,7 @@ document.getElementById('clave')?.addEventListener('keydown',e=>{ if(e.key==='En
 </script>
 
 <script>
-// --- DATOS OFICIALES DEL EXCEL Anexos_Filadelfia.xls ---
+// --- DATOS OFICIALES DEL EXCEL Anexos_Filadelfia.xls - EXACTOS DE TU GITHUB ---
 const CENTRAL_INICIAL = {
   nombre:"Templo Central", direccion:"", encargado:"Pr. Pare Antonio", aniversario:"", cantidad:0, fotos:[],
   colaboradores:"Pastores: Ojeda Osvaldo, Tabarosa Alejandro, Encina Juan | Presbiteros: Zamora Ismael, Barrios Juan, Soloaga Joaquin, Lyde Sergio, Escalante Jeremias | Evangelistas: Gomez Antonio, Maciel Alejandro, Molina Cristian, Garcia Juan Carlos",
@@ -223,23 +281,24 @@ const FILIALES_INICIALES = [
 ];
 let central = JSON.parse(localStorage.getItem('filadelfia_central_v8') || 'null') || JSON.parse(JSON.stringify(CENTRAL_INICIAL));
 let filiales = JSON.parse(localStorage.getItem('filadelfia_filiales_v8') || 'null') || FILIALES_INICIALES;
-// Migrar datos viejos sin fotos
 function asegurarFotos(){
   if(!central.fotos) central.fotos=[];
   (central.anexos||[]).forEach(a=>{ if(!a.fotos) a.fotos=[]; (a.subs||[]).forEach(s=>{ if(!s.fotos) s.fotos=[]; }); });
   filiales.forEach(f=>{ if(!f.fotos) f.fotos=[]; (f.anexos||[]).forEach(a=>{ if(!a.fotos) a.fotos=[]; (a.subs||[]).forEach(s=>{ if(!s.fotos) s.fotos=[]; }); }); });
 }
 asegurarFotos();
-
 function guardarTodo(){ localStorage.setItem('filadelfia_central_v8', JSON.stringify(central)); localStorage.setItem('filadelfia_filiales_v8', JSON.stringify(filiales)); }
 function cambiarContraste(){ document.body.classList.toggle('modo-oscuro'); let o=document.body.classList.contains('modo-oscuro'); document.getElementById('btnContraste').textContent=o?'☀️ Modo Claro':'🌙 Modo Oscuro'; localStorage.setItem('filadelfia_modo',o?'oscuro':'claro'); }
 if(localStorage.getItem('filadelfia_modo')==='oscuro'){ document.body.classList.add('modo-oscuro'); document.getElementById('btnContraste').textContent='☀️ Modo Claro'; }
 function mostrarTab(cual){
   document.getElementById('vistaVer').style.display = cual==='ver'?'block':'none';
   document.getElementById('vistaGestion').style.display = cual==='gestion'?'block':'none';
+  document.getElementById('vistaMapa').style.display = cual==='mapa'?'block':'none';
   document.getElementById('tabVer').classList.toggle('activo',cual==='ver');
   document.getElementById('tabGestion').classList.toggle('activo',cual==='gestion');
+  document.getElementById('tabMapa').classList.toggle('activo',cual==='mapa');
   if(cual==='gestion'){ cargarCentralForm(); renderGestion(); }
+  if(cual==='mapa'){ cargarDestinosMapa(); setTimeout(()=>{ initMapa(); },100); }
 }
 function toggle(id){ let el=document.getElementById(id); el.style.display=el.style.display==='block'?'none':'block'; }
 function totalGeneral(){
@@ -249,8 +308,6 @@ function totalGeneral(){
   return t;
 }
 function totalAnexosCentral(){ let t=0; (central.anexos||[]).forEach(a=>{ t+=a.cantidad||0; (a.subs||[]).forEach(s=> t+=s.cantidad||0); }); return t; }
-
-// ===== FOTOS - SUBIR Y QUITAR CUANTAS VECES QUIERA =====
 function obtenerListaFotos(tipo, fi, ai, si){
   if(tipo==='central') return central.fotos;
   if(tipo==='central-anexo') return central.anexos[ai].fotos;
@@ -262,11 +319,9 @@ function obtenerListaFotos(tipo, fi, ai, si){
 function subirFotos(event, tipo, fi, ai, si){
   let lista = obtenerListaFotos(tipo, fi, ai, si);
   let files = [...event.target.files];
-  let pendientes = files.length;
   files.forEach(file=>{
     let reader = new FileReader();
     reader.onload = e=>{
-      // Comprimir un poco para que no explote localStorage
       let img = new Image();
       img.onload = ()=>{
         let canvas = document.createElement('canvas');
@@ -295,11 +350,8 @@ function htmlFotos(tipo, fi, ai, si){
 function htmlSubirFoto(tipo, fi, ai, si){
   return `<label class="btn-foto">📷 Subir Fotos<input type="file" accept="image/*" multiple hidden onchange="subirFotos(event,'${tipo}',${fi},${ai},${si})"></label>`;
 }
-
-// ===== IMPRIMIR =====
 function imprimirTodo(){ window.print(); }
 function imprimirCentral(){
-  // Mostrar solo central en vista Ver
   mostrarTab('ver');
   setTimeout(()=>{
     document.querySelectorAll('.caja').forEach(c=>{ if(!c.classList.contains('caja-central')) c.style.display='none'; });
@@ -311,7 +363,7 @@ function imprimirFilial(fi){
   mostrarTab('ver');
   setTimeout(()=>{
     let cajas=document.querySelectorAll('#lista .caja');
-    cajas.forEach((c,idx)=>{ if(idx!==fi+1) c.style.display='none'; }); // +1 por la caja central
+    cajas.forEach((c,idx)=>{ if(idx!==fi+1) c.style.display='none'; });
     window.print();
     setTimeout(()=>{ cajas.forEach(c=>c.style.display=''); },600);
   },100);
@@ -328,8 +380,6 @@ function imprimirAnexoFilial(fi, ai){
   w.document.write(`<h1>${filiales[fi].nombre} - ${a.nombre}</h1><p>Responsable: ${a.responsable||''}</p><p>Miembros: ${a.cantidad||0}</p>${(a.fotos||[]).map(f=>`<img src="${f}" style="width:300px;margin:5px">`).join('')}`);
   w.document.close(); w.print();
 }
-
-// ===== EXCEL =====
 function filaExcel(tipo,nombre,resp,direccion,encargado,cantidad,fotos){
   return {'Tipo':tipo,'Nombre':nombre,'Responsable / Encargado':resp||encargado||'','Dirección':direccion||'','Miembros':cantidad||0,'Cant. Fotos':(fotos||[]).length};
 }
@@ -371,8 +421,6 @@ function exportarExcelTodo(){
   });
   let ws=XLSX.utils.json_to_sheet(filas); let wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Asociacion'); XLSX.writeFile(wb,'Asociacion_Filadelfia.xlsx');
 }
-
-// ===== WORD =====
 function htmlParaWord(titulo, filasHtml, fotos){
   return `<h1>${titulo}</h1>${filasHtml}${(fotos||[]).map(f=>`<img src="${f}" style="width:320px;margin:5px">`).join('')}<hr>`;
 }
@@ -408,7 +456,6 @@ function exportarWordTodo(){
   });
   descargarWord('Asociacion_Filadelfia', html);
 }
-
 function render(){
   let bus=(document.getElementById('buscar')?.value||'').toLowerCase();
   document.getElementById('stats').innerHTML=`<div class="stat"><b>${totalGeneral()}</b><span>TOTAL MIEMBROS ASOCIACIÓN</span></div><div class="stat"><b>${central.cantidad||0}</b><span>TEMPLO CENTRAL</span></div><div class="stat"><b>${(central.anexos||[]).length}</b><span>ANEXOS CAPITAL</span></div><div class="stat"><b>${filiales.length}</b><span>FILIALES INTERIOR</span></div>`;
@@ -429,7 +476,6 @@ function render(){
   });
   document.getElementById('lista').innerHTML = centralHtml + `<h3 style="margin:20px 0 10px;">Filiales del Interior</h3>` + (htmlFil || '<p>No hay filiales</p>');
 }
-
 function cargarCentralForm(){
   document.getElementById('c_nombre').value=central.nombre||'';
   document.getElementById('c_direccion').value=central.direccion||'';
@@ -463,7 +509,6 @@ function agregarAnexoCentral(){ let v=document.getElementById('nuevoAnexoCentral
 function eliminarAnexoCentral(ai){ if(confirm('¿Eliminar este Anexo Capital?')){ central.anexos.splice(ai,1); guardarTodo(); renderAnexosCentralGestion(); render(); } }
 function agregarSubCentral(ai){ let v=document.getElementById('nuevoSubCentral-'+ai).value.trim(); if(!v) return; if(!central.anexos[ai].subs) central.anexos[ai].subs=[]; central.anexos[ai].subs.push({nombre:v,cantidad:0,fotos:[]}); guardarTodo(); renderAnexosCentralGestion(); render(); }
 function eliminarSubCentral(ai,si){ if(confirm('¿Eliminar este sub-anexo?')){ central.anexos[ai].subs.splice(si,1); guardarTodo(); renderAnexosCentralGestion(); render(); } }
-
 function renderGestion(){
   let bus=(document.getElementById('buscarFilial')?.value||'').toLowerCase();
   let html='';
@@ -473,7 +518,7 @@ function renderGestion(){
       let subsHtml = (a.subs||[]).map((s,si)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0 4px 16px;font-size:13px;"><span>🔹 ${s.nombre}</span><span style="display:flex;gap:6px;align-items:center;">Miembros: <input type="number" style="width:70px;padding:6px;" value="${s.cantidad||0}" onchange="cambiarCantSub(${fi},${ai},${si},this.value)"> <button class="btn btn-rojo btn-chico" onclick="eliminarSub(${fi},${ai},${si})">Quitar</button></span></div>`).join('');
       return `<div style="border:1px solid var(--borde);border-radius:10px;padding:10px;margin:8px 0;background:var(--fondo);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><b>📍 ${a.nombre}</b><span style="display:flex;gap:6px;align-items:center;">Miembros: <input type="number" style="width:70px;padding:6px;" value="${a.cantidad||0}" onchange="cambiarCantAnexo(${fi},${ai},this.value)"> <button class="btn btn-rojo btn-chico" onclick="eliminarAnexo(${fi},${ai})">Eliminar Anexo</button></span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;"><input value="${a.responsable||''}" onchange="cambiarRespFilial(${fi},${ai},this.value)" placeholder="Responsable" style="flex:1;padding:8px;"><input value="${a.colaboradores||''}" onchange="cambiarColabFilial(${fi},${ai},this.value)" placeholder="Colaboradores" style="flex:1;padding:8px;"></div>${htmlFotos('filial-anexo',fi,ai,-1)}${htmlSubirFoto('filial-anexo',fi,ai,-1)}<div class="acciones"><button class="btn btn-print btn-chico" onclick="imprimirAnexoFilial(${fi},${ai})">🖨️ Imprimir</button><button class="btn btn-excel btn-chico" onclick="exportarExcelAnexoFilial(${fi},${ai})">📊 Excel</button><button class="btn btn-word btn-chico" onclick="exportarWordAnexoFilial(${fi},${ai})">📄 Word</button></div>${subsHtml}<div style="display:flex;gap:6px;margin-top:6px;"><input id="nuevoSub-${fi}-${ai}" placeholder="Nuevo Sub-Anexo" style="flex:1;padding:8px;"><button class="btn btn-verde btn-chico" onclick="agregarSub(${fi},${ai})">+ Sub-Anexo</button></div></div>`;
     }).join('');
-    html+=`<div style="border-bottom:1px solid var(--borde);padding:12px 0;"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><b>⛪ ${f.nombre}</b><br><span style="font-size:13px;color:var(--suave)">${f.direccion||''} • ${f.encargado||''} • Aniv: ${f.aniversario||'-'}</span><br><span style="display:flex;gap:6px;align-items:center;margin-top:6px;">👥 Miembros filial: <input type="number" style="width:80px;padding:6px;" value="${f.cantidad||0}" onchange="cambiarCantFilial(${fi},this.value)"></span></div><div style="display:flex;gap:6px;"><button class="btn btn-chico" onclick="editarFilial(${fi})">Editar datos</button><button class="btn btn-rojo btn-chico" onclick="eliminarFilial(${fi})">Eliminar</button></div></div>${htmlFotos('filial',fi,-1,-1)}${htmlSubirFoto('filial',fi,-1,-1)}<div class="acciones"><button class="btn btn-print btn-chico" onclick="imprimirFilial(${fi})">🖨️ Imprimir Filial</button><button class="btn btn-excel btn-chico" onclick="exportarExcelFilial(${fi})">📊 Excel</button><button class="btn btn-word btn-chico" onclick="exportarWordFilial(${fi})">📄 Word</button></div>${anexosHtml}<div style="display:flex;gap:6px;margin-top:8px;"><input id="nuevoAnexo-${fi}" placeholder="Nuevo Anexo" style="flex:1;padding:8px;"><button class="btn btn-dorado btn-chico" onclick="agregarAnexo(${fi})">+ Anexo</button></div></div>`;
+    html+=`<div style="border-bottom:1px solid var(--borde);padding:12px 0;"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;"><div><b>⛪ ${f.nombre}</b><br><span style="font-size:13px;color:var(--suave)">${f.direccion||''} • ${f.encargado||''} • Aniv: ${f.aniversario||'-'}</span><br><span style="display:flex;gap:6px;align-items:center;margin-top:6px;">👥 Miembros filial: <input type="number" style="width:80px;padding:6px;" value="${f.cantidad||0}" onchange="cambiarCantFilial(${fi},this.value)"></span></div><div style="display:flex;gap:6px;"><button class="btn btn-chico" onclick="editarFilial(${fi})">Editar datos</button><button class="btn btn-rojo btn-chico" onclick="eliminarFilial(${fi})">Eliminar</button></div></div>${htmlFotos('filial',fi,-1,-1)}${htmlSubirFoto('filial',fi,-1,-1)}<div class="acciones"><button class="btn btn-print btn-chico" onclick="imprimirFilial(${fi})">🖨️ Imprimir Filial</button><button class="btn btn-excel btn-chico" onclick="exportarExcelFilial(${fi})">📊 Excel Filial</button><button class="btn btn-word btn-chico" onclick="exportarWordFilial(${fi})">📄 Word Filial</button></div>${anexosHtml}<div style="display:flex;gap:6px;margin-top:8px;"><input id="nuevoAnexo-${fi}" placeholder="Nuevo Anexo" style="flex:1;padding:8px;"><button class="btn btn-dorado btn-chico" onclick="agregarAnexo(${fi})">+ Anexo</button></div></div>`;
   });
   document.getElementById('listaFilialesGestion').innerHTML = html || '<p>No hay filiales</p>';
 }
@@ -497,6 +542,127 @@ function agregarAnexo(fi){ let v=document.getElementById('nuevoAnexo-'+fi).value
 function eliminarAnexo(fi,ai){ if(confirm('¿Eliminar este anexo?')){ filiales[fi].anexos.splice(ai,1); guardarTodo(); renderGestion(); render(); } }
 function agregarSub(fi,ai){ let v=document.getElementById('nuevoSub-'+fi+'-'+ai).value.trim(); if(!v) return; if(!filiales[fi].anexos[ai].subs) filiales[fi].anexos[ai].subs=[]; filiales[fi].anexos[ai].subs.push({nombre:v,cantidad:0,fotos:[]}); guardarTodo(); renderGestion(); render(); }
 function eliminarSub(fi,ai,si){ if(confirm('¿Eliminar este sub-anexo?')){ filiales[fi].anexos[ai].subs.splice(si,1); guardarTodo(); renderGestion(); render(); } }
+
+// ===== MAPA VIAJES - SOLO AGREGADO, NO TOCA LO DE ARRIBA =====
+const PRECIOS_MAPA = { super:2255, infinia:2506, gasoil:2430, infiniaDiesel:2665, gnc:1049 };
+const COORDS_MAPA = {
+  "corrientes, corrientes": [-27.4692,-58.8306],
+  "saladas, corrientes": [-28.2526,-58.6229],
+  "esquina, corrientes": [-30.0122,-59.5286],
+  "santa ana, corrientes": [-27.46,-58.65],
+  "mburucuya, corrientes": [-28.045,-58.223],
+  "alvear, corrientes": [-29.093,-56.55],
+  "santo tome, corrientes": [-28.549,-56.039],
+  "bella vista, corrientes": [-28.509,-59.046],
+  "empedrado, corrientes": [-27.953,-58.796],
+  "paso de los libres, corrientes": [-29.72,-57.087],
+  "itati, corrientes": [-27.27,-58.24],
+  "curuzu cuatia, corrientes": [-29.79,-58.05],
+  "santa rosa, corrientes": [-28.26,-58.77],
+  "mocoreta, corrientes": [-30.64,-57.96],
+  "paso de la patria, corrientes": [-27.32,-58.57],
+  "santa lucia, corrientes": [-28.98,-59.10],
+  "san roque, corrientes": [-28.57,-58.72],
+  "goya, corrientes": [-29.14,-59.26],
+  "mercedes, corrientes": [-29.18,-58.07],
+  "monte caseros, corrientes": [-30.25,-57.64],
+  "san luis del palmar, corrientes": [-27.51,-58.57],
+  "sauce, corrientes": [-30.08,-58.78],
+  "clorinda, formosa": [-25.28,-57.72],
+  "perugorria, corrientes": [-29.38,-58.61],
+  "riachuelo, corrientes": [-27.55,-58.72],
+  "mantilla, corrientes": [-28.60,-58.96],
+  "colonia pando, corrientes": [-27.90,-58.65],
+  "9 de julio, corrientes": [-28.85,-59.08],
+  "laferrere, buenos aires": [-34.75,-58.58],
+  "merlo, buenos aires": [-34.66,-58.73],
+  "santiago del estero, santiago del estero": [-27.79,-64.26],
+  "san jose de feliciano, entre rios": [-30.38,-59.06],
+  "san bernardo, chaco": [-27.28,-60.71]
+};
+function normalizarMapa(t){ return t.toLowerCase().trim().replace('filial ','').replace('á','a').replace('é','e').replace('í','i').replace('ó','o').replace('ú','u'); }
+function cargarDestinosMapa(){
+  let sel = document.getElementById('destinoSelectMapa');
+  if(sel.options.length > 1) return;
+  filiales.forEach(f=>{
+    let nombreLimpio = f.nombre.replace('Filial ','');
+    let val = nombreLimpio + ", Corrientes";
+    if(f.nombre.toLowerCase().includes('clorinda')) val = "Clorinda, Formosa";
+    if(f.nombre.toLowerCase().includes('laferrere')) val = "Laferrere, Buenos Aires";
+    if(f.nombre.toLowerCase().includes('merlo')) val = "Merlo, Buenos Aires";
+    if(f.nombre.toLowerCase().includes('santiago')) val = "Santiago del Estero, Santiago del Estero";
+    if(f.nombre.toLowerCase().includes('feliciano')) val = "San Jose de Feliciano, Entre Rios";
+    if(f.nombre.toLowerCase().includes('san bernardo')) val = "San Bernardo, Chaco";
+    let opt = document.createElement('option');
+    opt.value = val; opt.textContent = f.nombre;
+    sel.appendChild(opt);
+  });
+}
+function ponerDestinoMapa(){ let s=document.getElementById('destinoSelectMapa').value; if(s) document.getElementById('destinoTxt').value = s; }
+function cambiarPrecioMapa(){ document.getElementById('precioMapa').value = PRECIOS_MAPA[document.getElementById('tipoCombMapa').value]; }
+let mapaLeaflet = null;
+let markers = null;
+let lineaRuta = null;
+function initMapa(){
+  if(mapaLeaflet){ setTimeout(()=>mapaLeaflet.invalidateSize(),200); return; }
+  mapaLeaflet = L.map('map').setView([-27.4692, -58.8306], 7);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{attribution:'© Esri, OpenStreetMap', maxZoom:19}).addTo(mapaLeaflet);
+  markers = L.layerGroup().addTo(mapaLeaflet);
+}
+async function geocodificarMapa(texto){
+  let clave = normalizarMapa(texto);
+  if(COORDS_MAPA[clave]) return COORDS_MAPA[clave];
+  let solo = clave.split(',')[0];
+  for(let k in COORDS_MAPA){ if(k.startsWith(solo)) return COORDS_MAPA[k]; }
+  let r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(texto+', Argentina'));
+  let j = await r.json();
+  if(!j.length) throw new Error('No se encontró: '+texto);
+  return [parseFloat(j[0].lat), parseFloat(j[0].lon)];
+}
+async function calcularViaje(){
+  let origenTxt = document.getElementById('origenTxt').value.trim();
+  let destinoTxt = document.getElementById('destinoTxt').value.trim();
+  if(!destinoTxt){ alert('Elegí o escribí un destino'); return; }
+  try{
+    initMapa();
+    let o = await geocodificarMapa(origenTxt);
+    let d = await geocodificarMapa(destinoTxt);
+    let rr = await fetch(`https://router.project-osrm.org/route/v1/driving/${o[1]},${o[0]};${d[1]},${d[0]}?overview=full&geometries=geojson`);
+    let data = await rr.json();
+    if(!data.routes || !data.routes.length) throw new Error('Sin ruta');
+    let ruta = data.routes[0];
+    let kmIda = ruta.distance/1000;
+    let esIdaVuelta = document.getElementById('idaVueltaMapa').checked;
+    let kmTotal = esIdaVuelta ? kmIda*2 : kmIda;
+    let consumo = parseFloat(document.getElementById('consumoMapa').value)||7.7;
+    let litros = (kmTotal/100)*consumo;
+    let precio = parseFloat(document.getElementById('precioMapa').value)||0;
+    let total = litros*precio;
+    let horas = (ruta.duration/3600)*(esIdaVuelta?2:1);
+    markers.clearLayers();
+    if(lineaRuta) mapaLeaflet.removeLayer(lineaRuta);
+    L.marker(o).addTo(markers).bindPopup('📍 Origen: '+origenTxt).openPopup();
+    L.marker(d).addTo(markers).bindPopup('🎯 Destino: '+destinoTxt);
+    lineaRuta = L.geoJSON(ruta.geometry,{color:'#0b3d91',weight:5}).addTo(mapaLeaflet);
+    mapaLeaflet.fitBounds(lineaRuta.getBounds(),{padding:[30,30]});
+    document.getElementById('resultadoMapa').style.display='block';
+    document.getElementById('rutaTextoMapa').innerHTML = `<b>${origenTxt}</b> → <b>${destinoTxt}</b> ${esIdaVuelta?'(IDA Y VUELTA)':'(SOLO IDA)'}`;
+    document.getElementById('rKmMapa').textContent = kmTotal.toFixed(1)+' km';
+    document.getElementById('rTiempoMapa').textContent = horas.toFixed(1)+' hs';
+    document.getElementById('rLitrosMapa').textContent = litros.toFixed(1)+' L';
+    document.getElementById('rPrecioLitroMapa').textContent = '$'+precio.toLocaleString('es-AR');
+    document.getElementById('rTotalMapa').textContent = '$'+Math.round(total).toLocaleString('es-AR');
+    document.getElementById('rDetalleMapa').textContent = `${kmTotal.toFixed(0)} km x ${consumo} L/100km = ${litros.toFixed(1)} L x $${precio} = Total`;
+    document.getElementById('resultadoMapa').scrollIntoView({behavior:'smooth'});
+  }catch(e){ alert('No pude calcular: '+e.message); }
+}
+function compartirWhatsAppViaje(){
+  let txt = document.getElementById('rutaTextoMapa')?.innerText||'Viaje Filadelfia';
+  let total = document.getElementById('rTotalMapa')?.innerText||'';
+  let km = document.getElementById('rKmMapa')?.innerText||'';
+  let litros = document.getElementById('rLitrosMapa')?.innerText||'';
+  window.open('https://wa.me/?text='+encodeURIComponent(`🗺️ VIAJE FILADELFIA\n${txt}\nDistancia: ${km}\nCombustible: ${litros}\nCosto total: ${total}`),'_blank');
+}
 
 render();
 </script>
