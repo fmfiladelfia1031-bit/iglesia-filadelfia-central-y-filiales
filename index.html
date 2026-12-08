@@ -50,7 +50,6 @@
   .btn-foto{display:inline-block;background:#ff9800;color:#fff;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:13px}
   .acciones{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
   .btn-excel{background:#0f7a3d;color:#fff}.btn-word{background:#2b579a;color:#fff}.btn-print{background:#333;color:#fff}
-  /* MAPA VIAJES - AGREGADO SIN TOCAR LO DEMAS */
   #map{height:420px;border-radius:14px;border:2px solid var(--azul);background:#ddd;z-index:1}
   .resultado-mapa{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
   @media(max-width:650px){.resultado-mapa{grid-template-columns:repeat(2,1fr)}}
@@ -59,6 +58,9 @@
   .box-mapa span{font-size:11px;color:var(--suave);font-weight:bold}
   .total-mapa{background:var(--azul);color:#fff;border-radius:12px;padding:14px;text-align:center;margin-top:12px}
   .total-mapa b{font-size:26px}
+  .modo-btn{padding:10px 14px;border-radius:20px;border:2px solid var(--azul);background:var(--card);color:var(--texto);cursor:pointer;font-weight:bold;flex:1}
+  .modo-btn.activo{background:var(--azul);color:#fff}
+  .chip{padding:7px 12px;border-radius:20px;border:1px solid var(--azul);background:#eaf0ff;cursor:pointer;font-weight:bold;font-size:12px}
   @media print{header,.tabs,.panel-admin,.btn,.btn-foto,.btn-contraste,#buscar,#buscarFilial,.no-print{display:none!important} .contenido{display:block!important} .caja{box-shadow:none;border:1px solid #000;break-inside:avoid} body{background:#fff}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -146,24 +148,46 @@
     </div>
   </div>
 
-  <!-- ===== VISTA MAPA VIAJES - NUEVA PESTAÑA ===== -->
+  <!-- ===== VISTA MAPA VIAJES ===== -->
   <div id="vistaMapa" style="display:none;">
     <div class="panel-admin">
       <h3 style="margin-top:0;">🗺️ Mapa de Viajes - ¿Cuánto gasto en combustible?</h3>
-      <p style="font-size:13px;color:var(--suave);">Elegí desde dónde sale el pastor y a qué filial va. Te marca la ruta, km, tiempo, litros y costo.</p>
+      <p style="font-size:13px;color:var(--suave);">Elegí desde dónde sale el pastor y a dónde va: a una filial o a cualquier punto del país.</p>
       <div class="fila">
         <div>
-          <label>📍 Origen</label>
+          <label>📍 Origen - ¿Desde dónde sale?</label>
           <select id="origenMapa" onchange="document.getElementById('origenTxt').value=this.value">
             <option value="Corrientes, Corrientes">Templo Central - Corrientes Capital</option>
             <option value="San Roque, Corrientes">San Roque</option>
             <option value="Goya, Corrientes">Goya</option>
-      
           </select>
           <input id="origenTxt" value="Corrientes, Corrientes" style="margin-top:6px">
-          <label>🎯 Destino - Filial</label>
-          <select id="destinoSelectMapa" onchange="ponerDestinoMapa()"><option value="">-- Elegí una Filial --</option></select>
-          <input id="destinoTxt" placeholder="O escribí: Empedrado, Corrientes" style="margin-top:8px">
+
+          <label>🎯 ¿A dónde va?</label>
+          <div style="display:flex;gap:8px;margin-bottom:8px;">
+            <button type="button" id="btnModoFilial" class="modo-btn activo" onclick="cambiarModoDestino('filial')">⛪ A una Filial</button>
+            <button type="button" id="btnModoLibre" class="modo-btn" onclick="cambiarModoDestino('libre')">🌎 A cualquier punto del país</button>
+          </div>
+
+          <div id="bloqueFilial">
+            <select id="destinoSelectMapa" onchange="ponerDestinoMapa()"><option value="">-- Elegí una Filial --</option></select>
+            <input id="destinoTxt" placeholder="Filial elegida..." readonly style="margin-top:8px;background:#f0f0f0;">
+          </div>
+
+          <div id="bloqueLibre" style="display:none;border:2px solid #f5b301;border-radius:12px;padding:12px;background:#fff8e1;">
+            <b>📍 Viaje inesperado - Escribí cualquier ciudad / pueblo:</b>
+            <input id="destinoLibreTxt" placeholder="Ej: Resistencia, Chaco / Posadas, Misiones / Buenos Aires" style="margin-top:8px;border:2px solid #f5b301;background:#fff;">
+            <p style="font-size:12px;margin:8px 0 4px;">Tocá para probar rápido:</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="chip" onclick="ponerDestinoLibre('Resistencia, Chaco')">Resistencia</span>
+              <span class="chip" onclick="ponerDestinoLibre('Posadas, Misiones')">Posadas</span>
+              <span class="chip" onclick="ponerDestinoLibre('Formosa, Formosa')">Formosa</span>
+              <span class="chip" onclick="ponerDestinoLibre('Buenos Aires, Buenos Aires')">Buenos Aires</span>
+              <span class="chip" onclick="ponerDestinoLibre('Rosario, Santa Fe')">Rosario</span>
+              <span class="chip" onclick="ponerDestinoLibre('Cordoba, Cordoba')">Córdoba</span>
+            </div>
+          </div>
+
         </div>
         <div>
           <label>🚗 Consumo (litros cada 100 km)</label>
@@ -196,7 +220,7 @@
       </div>
       <div class="total-mapa">💰 COSTO TOTAL: <b id="rTotalMapa">$0</b><br><span id="rDetalleMapa" style="font-size:13px;opacity:.9"></span></div>
     </div>
-    <p style="font-size:12px;color:var(--suave);text-align:center;">Precios de referencia NEA diciembre 2026. Editá el precio antes de calcular. Distancia por ruta real (OSRM / OpenStreetMap).</p>
+    <p style="font-size:12px;color:var(--suave);text-align:center;">Si es filial elegí del listado. Si es viaje inesperado, tocá "A cualquier punto del país" y escribí la ciudad. Distancia por ruta real (OSRM).</p>
   </div>
 
   <p style="text-align:center;color:var(--suave);font-size:13px;">Para salir de Configuración apretá arriba 👁️ Ver Estructura</p>
@@ -217,7 +241,6 @@ document.getElementById('clave')?.addEventListener('keydown',e=>{ if(e.key==='En
 </script>
 
 <script>
-// --- DATOS OFICIALES DEL EXCEL Anexos_Filadelfia.xls - EXACTOS DE TU GITHUB ---
 const CENTRAL_INICIAL = {
   nombre:"Templo Central", direccion:"", encargado:"Pr. Pare Antonio", aniversario:"", cantidad:0, fotos:[],
   colaboradores:"Pastores: Ojeda Osvaldo, Tabarosa Alejandro, Encina Juan | Presbiteros: Zamora Ismael, Barrios Juan, Soloaga Joaquin, Lyde Sergio, Escalante Jeremias | Evangelistas: Gomez Antonio, Maciel Alejandro, Molina Cristian, Garcia Juan Carlos",
@@ -543,7 +566,7 @@ function eliminarAnexo(fi,ai){ if(confirm('¿Eliminar este anexo?')){ filiales[f
 function agregarSub(fi,ai){ let v=document.getElementById('nuevoSub-'+fi+'-'+ai).value.trim(); if(!v) return; if(!filiales[fi].anexos[ai].subs) filiales[fi].anexos[ai].subs=[]; filiales[fi].anexos[ai].subs.push({nombre:v,cantidad:0,fotos:[]}); guardarTodo(); renderGestion(); render(); }
 function eliminarSub(fi,ai,si){ if(confirm('¿Eliminar este sub-anexo?')){ filiales[fi].anexos[ai].subs.splice(si,1); guardarTodo(); renderGestion(); render(); } }
 
-// ===== MAPA VIAJES - SOLO AGREGADO, NO TOCA LO DE ARRIBA =====
+// ===== MAPA VIAJES =====
 const PRECIOS_MAPA = { super:2255, infinia:2506, gasoil:2430, infiniaDiesel:2665, gnc:1049 };
 const COORDS_MAPA = {
   "corrientes, corrientes": [-27.4692,-58.8306],
@@ -578,9 +601,27 @@ const COORDS_MAPA = {
   "merlo, buenos aires": [-34.66,-58.73],
   "santiago del estero, santiago del estero": [-27.79,-64.26],
   "san jose de feliciano, entre rios": [-30.38,-59.06],
-  "san bernardo, chaco": [-27.28,-60.71]
+  "san bernardo, chaco": [-27.28,-60.71],
+  "resistencia, chaco": [-27.45,-58.98],
+  "posadas, misiones": [-27.36,-55.90],
+  "formosa, formosa": [-26.18,-58.17],
+  "buenos aires, buenos aires": [-34.60,-58.38],
+  "rosario, santa fe": [-32.95,-60.66],
+  "cordoba, cordoba": [-31.42,-64.18],
+  "tucuman, tucuman": [-26.82,-65.21],
+  "salta, salta": [-24.78,-65.41],
+  "corrientes, corrientes": [-27.4692,-58.8306]
 };
 function normalizarMapa(t){ return t.toLowerCase().trim().replace('filial ','').replace('á','a').replace('é','e').replace('í','i').replace('ó','o').replace('ú','u'); }
+let modoDestinoActual = 'filial';
+function cambiarModoDestino(modo){
+  modoDestinoActual = modo;
+  document.getElementById('btnModoFilial').classList.toggle('activo', modo==='filial');
+  document.getElementById('btnModoLibre').classList.toggle('activo', modo==='libre');
+  document.getElementById('bloqueFilial').style.display = modo==='filial' ? 'block' : 'none';
+  document.getElementById('bloqueLibre').style.display = modo==='libre' ? 'block' : 'none';
+}
+function ponerDestinoLibre(txt){ document.getElementById('destinoLibreTxt').value = txt; }
 function cargarDestinosMapa(){
   let sel = document.getElementById('destinoSelectMapa');
   if(sel.options.length > 1) return;
@@ -621,8 +662,14 @@ async function geocodificarMapa(texto){
 }
 async function calcularViaje(){
   let origenTxt = document.getElementById('origenTxt').value.trim();
-  let destinoTxt = document.getElementById('destinoTxt').value.trim();
-  if(!destinoTxt){ alert('Elegí o escribí un destino'); return; }
+  let destinoTxt = '';
+  if(modoDestinoActual==='libre'){
+    destinoTxt = document.getElementById('destinoLibreTxt').value.trim();
+    if(!destinoTxt){ alert('Escribí la ciudad a la que van. Ej: Resistencia, Chaco'); return; }
+  } else {
+    destinoTxt = document.getElementById('destinoTxt').value.trim();
+    if(!destinoTxt){ alert('Elegí una Filial'); return; }
+  }
   try{
     initMapa();
     let o = await geocodificarMapa(origenTxt);
